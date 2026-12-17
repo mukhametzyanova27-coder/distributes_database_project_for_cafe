@@ -1,0 +1,85 @@
+# Автор: Мухаметзянова Дильбар, группа БАСБ252
+# Распределенная БД сети кофеен «Зерна у дома»: три сервера MySQL 8.0.
+#   mysql-center - центр (головной офис), mysql-msk - Москва, mysql-kzn - Казань.
+# Настройки каждого узла заданы параметрами запуска MySQL (раздел command).
+# Схема БД создается автоматически при первом запуске из init/<узел>/01_schema.sql.
+# SQL-скрипты из папки sql/ доступны внутри контейнеров в папке /scripts.
+
+services:
+  mysql-center:
+    image: mysql:8.0
+    container_name: mysql-center
+    command:
+      - --server-id=1                 # номер узла
+      - --log-bin=mysql-bin           # двоичный журнал изменений (нужен для репликации)
+      - --auto-increment-increment=3  # чередование ключей: шаг 3
+      - --auto-increment-offset=1     # номера центра: 1, 4, 7, ...
+      - --replicate-do-table=coffee.Receipts       # РКД: из городов принимаются только чеки
+      - --replicate-do-table=coffee.Receipt_items
+      - --federated                   # движок FEDERATED для распределенного запроса
+    environment:
+      MYSQL_ROOT_PASSWORD: "password"
+    volumes:
+      - ./init/center:/docker-entrypoint-initdb.d:ro
+      - ./sql:/scripts:ro
+    ports: ["3308:3306"]
+    healthcheck:                      # узел готов, когда принимает подключения
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  mysql-msk:
+    image: mysql:8.0
+    container_name: mysql-msk
+    command:
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --auto-increment-increment=3
+      - --auto-increment-offset=2     # номера Москвы: 2, 5, 8, ...
+      - --replicate-do-table=coffee.Cities         # РОК: из центра принимаются только справочники
+      - --replicate-do-table=coffee.Points
+      - --replicate-do-table=coffee.Categories
+      - --replicate-do-table=coffee.Items
+      - --replicate-do-table=coffee.Posts
+      - --replicate-do-table=coffee.Employees
+    environment:
+      MYSQL_ROOT_PASSWORD: "password"
+    volumes:
+      - ./init/msk:/docker-entrypoint-initdb.d:ro
+      - ./sql:/scripts:ro
+    ports: ["3306:3306"]
+    healthcheck:                      # узел готов, когда принимает подключения
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  mysql-kzn:
+    image: mysql:8.0
+    container_name: mysql-kzn
+    command:
+      - --server-id=3
+      - --log-bin=mysql-bin
+      - --auto-increment-increment=3
+      - --auto-increment-offset=3     # номера Казани: 3, 6, 9, ...
+      - --replicate-do-table=coffee.Cities
+      - --replicate-do-table=coffee.Points
+      - --replicate-do-table=coffee.Categories
+      - --replicate-do-table=coffee.Items
+      - --replicate-do-table=coffee.Posts
+      - --replicate-do-table=coffee.Employees
+    environment:
+      MYSQL_ROOT_PASSWORD: "password"
+    volumes:
+      - ./init/kzn:/docker-entrypoint-initdb.d:ro
+      - ./sql:/scripts:ro
+    ports: ["3307:3306"]
+    healthcheck:                      # узел готов, когда принимает подключения
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
