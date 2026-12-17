@@ -10,7 +10,7 @@ sql() {
   if [ "$MODE" = local ]; then
     mysql --default-character-set=utf8mb4 -uroot -h127.0.0.1 -P$(port $node) "$@"
   else
-    docker exec -i mysql-$node mysql --default-character-set=utf8mb4 -h127.0.0.1 -uroot -ppassword "$@" 2>&1 | { grep -v "Using a password"; true; }
+    docker exec -i mysql-$node mysql --default-character-set=utf8mb4 -h127.0.0.1 -uroot -ppassword "$@" 2>&1 | { grep -v "Using a password" || true; }
   fi
 }
 # В локальном режиме имена хостов Docker заменяются на 127.0.0.1 и порты
@@ -28,8 +28,8 @@ adapt() {
 sqlu() {
   local node=$1 user=$2; shift 2
   if [ "$MODE" = local ]; then
-    mysql --default-character-set=utf8mb4 -u$user -ppassword -h127.0.0.1 -P$(port $node) coffee "$@" 2>&1 | { grep -v "Using a password"; true; }
+    mysql --default-character-set=utf8mb4 -u$user -ppassword -h127.0.0.1 -P$(port $node) coffee "$@" 2>&1 | { grep -v "Using a password" || true; }
   else
-    docker exec -i mysql-$node mysql --default-character-set=utf8mb4 -h127.0.0.1 -u$user -ppassword coffee "$@" 2>&1 | { grep -v "Using a password"; true; }
+    docker exec -i mysql-$node mysql --default-character-set=utf8mb4 -h127.0.0.1 -u$user -ppassword coffee "$@" 2>&1 | { grep -v "Using a password" || true; }
   fi
 }
