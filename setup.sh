@@ -9,6 +9,7 @@ step() { echo; echo "=== $* ==="; }
 
 if [ "$MODE" = docker ]; then
   step "1. Запуск трех серверов MySQL (центр, Москва, Казань)"
+  chmod 644 conf/*.cnf
   docker compose up -d
 fi
 
