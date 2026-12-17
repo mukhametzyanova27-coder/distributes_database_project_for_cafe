@@ -30,3 +30,5 @@ CREATE VIEW v_network_stock AS
   SELECT * FROM Stock_kzn;
 
 SELECT COUNT(*) AS 'Строк остатков, полученных с узлов городов' FROM v_network_stock;
+
+SET SESSION SQL_LOG_BIN = 1;
